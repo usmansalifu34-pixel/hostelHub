@@ -13,7 +13,7 @@ const sendMail  = async (mail,code)=>{
     const mailOptions = {
     from: process.env.smtpSender,
     to: `${mail}`,
-    subject: "Student email verification",
+    subject: "Email verification",
     text: `Your verification code is ${code}`
     }
     try{
