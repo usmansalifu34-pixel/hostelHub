@@ -13,20 +13,20 @@ const client = new S3Client({
 
 const createProduct = async(req,res)=>{
     const {role,UserId,status} = req.user
-    //console.log(req.file)
+    
     const {quantity} = req.body
     if(role!=="vendor"|| status!=="verified") throw new authError('You are not authorized or verified to access this route')
     const key = `${req.file.originalname}-${Date.now()}`
     const command = new PutObjectCommand({
         Body: req.file.buffer,
-        Bucket: "sustainability-market-images",
+        Bucket: "elkahubimages",
         Key: key,
         ContentType:req.file.mimetype
     })
     const result = await client.send(command)
     //console.log(result)
 
-    const imageUrl = `https://sustainability-market-images.s3.us-east-1.amazonaws.com/${key}`
+    const imageUrl = `https://elkahub-images.s3.eu-west-1.amazonaws.com/${key}`
     const product = await model.create({...req.body,image:imageUrl,vendor:UserId,stockQuantity:quantity,status:"pending"})
     res.status(StatusCodes.CREATED).json({success:true,product,message:`Product was successfully created`})
 }
@@ -68,7 +68,7 @@ const deleteProduct = async (req,res)=>{
     const key = image.slice((image.lastIndexOf('/')+1))
 
     const command = new DeleteObjectCommand({
-        Bucket: "sustainability-market-images",
+        Bucket: "elkahubimages",
         Key: key
     })
     const response = await client.send(command)
@@ -106,7 +106,7 @@ const updateProduct = async (req,res)=>{
                 Key: key,
                 ContentType: req.file.mimetype
             })
-            prodImage = `https://sustainability-market-images.s3.us-east-1.amazonaws.com/${key}`
+            prodImage = `https://elkahub-images.s3.us-east-1.amazonaws.com/${key}`
             product = await model.findOneAndUpdate({vendor:UserId,_id:productId},{...req.body,image:prodImage},{returnDocument:"after",runValidators:true})
             
     
