@@ -105,26 +105,6 @@ const checkProfile = async (req,res)=>{
     res.status(StatusCodes.OK).json({success:true, profile,message:"Vendor profile fetched successfully"})
 }
 
-const getPaidOrders = async (req,res)=>{
-    const {role,UserId} = req.user
-    if(role!=='vendor') throw new authError('User isn\'t authorised to use this route')
-    const orders  = await orderModel.find({orderStatus:{$in:['paid','processing']},'vendorsInvolved.vendorId':UserId})
-    if(!orders) throw new badRequest('No order involving this vendor has been paid for')
-    console.log(orders)
-    res.status(StatusCodes.OK).json({success:true,orders,message:"Paid orders fetched successfully",noHits:orders.length})
-
- 
-}
-
-const processOrder = async (req,res)=>{
-    const {UserId,role} = req.user
-    const {orderId} = req.params
-    if(role!=='vendor') throw new authError('You are not authorized to access this route')
-    const order = await orderModel.findOneAndUpdate({'vendorsInvolved.vendorId':UserId,_id:orderId,orderStatus: {$in:['paid','processing']}},{$set:{'vendorsInvolved.$.packed':true},orderStatus:'processing'},{returnDocument:"after"})
-    if(!order) throw new badRequest('This order hasn\'t been paid for')
-    return res.status(StatusCodes.OK).json({success:true,order,message:"Order status changed to true"})
-    
-}
 
 const listVendorsPublic = async (req,res)=>{
     const vendors = await userModel.find({role:vendor, status:verified})
