@@ -4,7 +4,7 @@ const {StatusCodes} = require('http-status-codes')
 const model = require('../models/productModel')
 
 const client = new S3Client({
-    region:"us-east-1",
+    region:"eu-west-1",
     credentials:{
         secretAccessKey:process.env.AWS_SECRET_ACCESS_KEY,
         accessKeyId: process.env.AWS_ACCESS_KEY_ID
