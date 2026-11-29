@@ -1,16 +1,17 @@
 const nodemailer = require('nodemailer')
 const transporter =  nodemailer.createTransport({
-    host: process.env.mailHost,
-    port: process.env.mailPort,
+    host: process.env.smtpServer,
+    port: process.env.smtpPort,
     auth: {
-        user: process.env.mailName,
-        pass: process.env.mailPassword
-    }
+        user: process.env.smtpLogin,
+        pass: process.env.smtpPassword
+    },
+    secure: false
 
 })
 const sendMail  = async (mail,code)=>{
     const mailOptions = {
-    from: "Zephyr <fakeemail@gmail.com>",
+    from: process.env.smtpSender,
     to: `${mail}`,
     subject: "Student email verification",
     text: `Your verification code is ${code}`
