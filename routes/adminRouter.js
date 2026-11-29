@@ -7,7 +7,6 @@ const checkValidity = require('../middleware/checkValidation')
 
 const {listVendors,verifyVendor,getVendor} = require('../controllers/vendorController')
 const {getProductsAdmin,verifyProduct,getProductAdmin} = require('../controllers/productsController')
-const {shipOrders,orderDelivered} = require('../controllers/orderController')
 
 
 router.route('/vendors').get(isAdmin,listVendors)
@@ -20,6 +19,4 @@ router.route('/products/:productId').get([param('productId').notEmpty()],checkVa
 router.route('/products/:productId/verify').patch([param('productId').notEmpty()],checkValidity,isAdmin,verifyProduct)
             .get([param('productId').notEmpty()],checkValidity,isAdmin,getProductAdmin)
 
-router.patch('/orders/ship/:orderId',[param('orderId').notEmpty()],checkValidity,isAdmin,shipOrders)
-router.patch('/orders/delivered/:orderId',[param('orderId').notEmpty()],checkValidity,isAdmin,orderDelivered)
 module.exports = router
