@@ -43,7 +43,7 @@ const requestVerificationCode = async(req,res)=>{
    return res.status(StatusCodes.OK).json({success:true,user:student,message:"Check email for verification code"})
 }
 
-const verifyStudentEmail = async (req,res)=>{
+const verifyEmail = async (req,res)=>{
     const {UserId} = req.user
     const {code} = req.body
     const mail = await mailModel.findOne({userid:UserId})
