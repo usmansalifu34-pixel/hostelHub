@@ -18,11 +18,11 @@ const sendMail  = async (mail,code)=>{
     }
     try{
     const res = await transporter.sendMail(mailOptions)
-    const message = nodemailer.getTestMessageUrl(res)
-    console.log(message)
+  
     }
     catch(err){
         throw err
     }
 }
+
 module.exports = sendMail
