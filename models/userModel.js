@@ -6,9 +6,10 @@ const userSchema = new mongoose.Schema({
     password: {type:String, required:[true,"Please enter your password"], minLength:6},
     email:{type:String, required: [true,"Please enter an email"],unique:true,match:[/^[^\s@]+@[^\s@]+\.[^\s@]+$/,"Please enter a valid email"]},
     role: {type:String, default: "customer", enum:["customer","vendor","admin"]},
-    status: {type:String,default: "not subscribed", enum: ["subscribed","not subscribed"]},
+    status: {type:String,default: "unverified", enum: ["unverified","verified"]},
     businessName: {type:String},
-    businessDescription: {type:String, maxLength: 250}
+    businessDescription: {type:String, maxLength: 250},
+    paidUntil: {type:Date}
 })
 
 
