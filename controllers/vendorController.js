@@ -3,69 +3,105 @@ const {StatusCodes} = require('http-status-codes')
 const userModel = require('../models/userModel')
 const orderModel = require('../models/orderModel')
 const mailModel = require('../models/emailModel')
+const passcodeModel =  require('../models/passCode')
 const crypto = require('crypto')
 const sendMail = require('../middleware/sendEmail')
 const {hashCode,compareCode} = require('../middleware/hash')
 const { query } = require('express-validator')
 
 const updateProfile = async (req,res)=>{
-    const {businessName,businessDescription,matricNum,university,department,faculty,studentEmail} = req.body
+    const {businessName,businessDescription} = req.body
     const {UserId,role} = req.user
     let queryObj = {}
     
     if(role!=="vendor") throw new authError("You aren't authorised to access this route")
-        if(studentEmail){
-        queryObj.isStudent = false
-        await mailModel.findOneAndDelete({userid:UserId})
-    }
+       
 
         const user = await userModel.findOneAndUpdate({_id:UserId},
-    {businessName,businessDescription,matricNum,university,department,faculty,studentEmail,...queryObj},
+    {businessName,businessDescription},
     {returnDocument:"after",runValidators:true}).select("-password -__v")
 
     res.status(StatusCodes.OK).json({success:true,user,message:"Vendor profile updated successfully"})
 }
 
-const requestVerificationCode = async(req,res)=>{
+const requestEmailVerificationCode = async(req,res)=>{
     const {UserId} = req.user
     const student = await userModel.findOne({_id:UserId}).select("-password")
     if(!student) throw new badRequest("User doesn't exist")
         console.log(student)
-    const {studentEmail,role,isStudent} = student
-    if(!studentEmail) throw new badRequest("Please update profile with your student email")
-    if(role!=="vendor") throw new authError("You aren't authorised to access this route")
-        if(isStudent!==false) throw new badRequest("Student email has already been verified")
-        let code = crypto.randomInt(100000,1000000).toString()
+    const {email} = student
+           let code = crypto.randomInt(100000,1000000).toString()
     let hashedCode = await hashCode(code)
-   await mailModel.findOneAndUpdate({userid:UserId},{userid:UserId,code:hashedCode,expiresAt: Date.now() + 600000,attempts:0},{returnDocument:"after",upsert:true})
-   await sendMail(studentEmail,code)
+   await mailModel.findOneAndUpdate({userid:UserId},{email:student.email,userid:UserId,code:hashedCode,expiresAt: Date.now() + 600000,attempts:0},{returnDocument:"after",upsert:true})
+   await sendMail(email,code)
 
    return res.status(StatusCodes.OK).json({success:true,user:student,message:"Check email for verification code"})
 }
 
+const requestPasswordChangeCode = async(req,res)=>{
+    const {email} = req.body
+    const student = await userModel.findOne({email}).select("-password")
+    if(!student) return res.status(StatusCodes.OK).json({success:true,message:"Check email for verification code"})
+        console.log(student)
+    const {_id:userId,role} = student
+               let code = crypto.randomInt(100000,1000000).toString()
+    let hashedCode = await hashCode(code)
+   await passcodeModel.findOneAndUpdate({email:student.email,userid: userId},{email:student.email,userid:userId,code:hashedCode,expiresAt: Date.now() + 600000,attempts:0},{returnDocument:"after",upsert:true})
+   await sendMail(email,code)
+
+   return res.status(StatusCodes.OK).json({success:true,message:"Check email for verification code"})
+}
+
 const verifyEmail = async (req,res)=>{
-    const {UserId} = req.user
-    const {code} = req.body
-    const mail = await mailModel.findOne({userid:UserId})
+    
+    const {code,email} = req.body
+    const mail = await mailModel.findOne({email})
     if(!mail) throw new badRequest("User didn't request email verification")
         if(Date.now()>=mail.expiresAt){
-             await mailModel.findOneAndDelete({userid:UserId})
+             await mailModel.findOneAndDelete({email})
              throw new badRequest('Time limit exceeded, request another verification code')
         }
-        let temp = await mailModel.findOneAndUpdate({userid:UserId,attempts: {$lt:5}},{$inc:{attempts:1}},{returnDocument:"after"})
+        let temp = await mailModel.findOneAndUpdate({email,attempts: {$lt:5}},{$inc:{attempts:1}},{returnDocument:"after"})
         if(!temp){ 
-            await mailModel.findOneAndDelete({userid:UserId})
+            await mailModel.findOneAndDelete({email})
             throw new badRequest('Attempt limit exceeded, request another verification code')
         }
         let compareRes = await compareCode(code,mail.code)
     if(!compareRes){
          throw new badRequest('Invalid verification code')
     }
-        await mailModel.findOneAndDelete({userid:UserId})
-        let user = await userModel.findOneAndUpdate({_id:UserId},{isStudent:true},{returnDocument:'after',runValidators:true}).select("-password")
-    return res.status(StatusCodes.OK).json({success:true,user,message:"Student email verified successfully"})
+        await mailModel.findOneAndDelete({email})
+        let user = await userModel.findOneAndUpdate({email},{status:"verified"},{returnDocument:'after',runValidators:true}).select("-password")
+    return res.status(StatusCodes.OK).json({success:true,user,message:"Email verified successfully"})
 }
 
+
+const resetPassword = async (req,res)=>{
+    const {email,UserPassword,code} = req.body
+    
+    const mail = await passcodeModel.findOne({email})
+    if(!mail) throw new badRequest("User didn't request email verification")
+        const{userid} = mail
+        if(Date.now()>=mail.expiresAt){
+             await passcodeModel.findOneAndDelete({email})
+             throw new badRequest('Time limit exceeded, request another verification code')
+        }
+        let temp = await passcodeModel.findOneAndUpdate({email,attempts: {$lt:5}},{$inc:{attempts:1}},{returnDocument:"after"})
+        if(!temp){ 
+            await passcodeModel.findOneAndDelete({email})
+            throw new badRequest('Attempt limit exceeded, request another verification code')
+        }
+        let compareRes = await compareCode(code,mail.code)
+    if(!compareRes){
+         throw new badRequest('Invalid verification code')
+    }
+        await passcodeModel.findOneAndDelete({email})
+        let user = await userModel.findById(userid)
+        user.password  = UserPassword
+        await user.save()
+        
+    return res.status(StatusCodes.OK).json({success:true,message:"Password changed successfully"})
+}
 
 const listVendors = async (req,res)=>{
     let {status,page,limit,fields} = req.query
@@ -113,4 +149,4 @@ const listVendorsPublic = async (req,res)=>{
     
 }
 module.exports = {updateProfile,listVendors,verifyVendor,getVendor,checkProfile,
-    getPaidOrders,processOrder,verifyStudentEmail,requestVerificationCode}
+    verifyEmail,requestEmailVerificationCode,resetPassword,requestPasswordChangeCode}
