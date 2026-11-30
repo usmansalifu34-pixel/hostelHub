@@ -1,20 +1,33 @@
 const model = require('../models/userModel')
 const {StatusCodes} = require('http-status-codes')
 const {badRequest,notFound,authError} = require('../errors')
-const register = async (req,res)=>{
-    const {name,email,password,role} = req.body
+
+
+const register = async (req,res,next)=>{
+     const { name, email, password, role, businessName, businessDescription } = req.body
     
     if(!name||!email||!password)throw new badRequest('Please enter all required details')
     
-    let user
-    if(role==="vendor") user = await model.create({...req.body,status:'pending'})
-        else{
-            user = await model.create({...req.body,role:"customer"})
-    }
-    let status = user.status
-    const token = user.createJWT()
-    res.status(StatusCodes.CREATED).json({success:true,user:{name,email,role,status},token,message:`User created successfully`})
+   
+
+const data = {
+  name,
+  email,
+  password,
+  businessName,
+  businessDescription,
+  role: role === "vendor" ? "vendor" : "customer",
+  status: "unverified"
 }
+
+const user = await model.create(data)
+    req.user = {
+        UserId : user._id
+    }
+        next()
+    }
+
+
 const login = async(req,res)=>{
     const {email,password} = req.body
     if(!email || !password)throw new badRequest('Please enter login details')
