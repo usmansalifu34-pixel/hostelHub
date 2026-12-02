@@ -1,7 +1,6 @@
 const {authError, badRequest} = require('../errors')
 const {StatusCodes} = require('http-status-codes')
 const userModel = require('../models/userModel')
-const orderModel = require('../models/orderModel')
 const mailModel = require('../models/emailModel')
 const passcodeModel =  require('../models/passCode')
 const crypto = require('crypto')
