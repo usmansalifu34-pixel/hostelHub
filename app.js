@@ -2,16 +2,16 @@ const express = require('express')
 const app = express()
 require('dotenv').config()
 
-const orderRouter = require('./routes/orderRouter')
+
 const {confirmPaymentWebhook} = require('./controllers/paymentController')
 app.post('/market/v1/payment/webhook', express.raw({ type: 'application/json' }),confirmPaymentWebhook)
 
 app.use(express.json())
 app.use(express.urlencoded({extended:true}))
-const connectDB = require('./database/connectDB')
+const connectDB = require('./config/connectDB')
 const authRouter = require('./routes/authRoutes')
 const prodRouter = require('./routes/productsRoutes')
-const cartRouter = require('./routes/cartRouter')
+
 const vendorRouter = require('./routes/vendorRoute')
 const adminRouter = require('./routes/adminRouter')
 const paymentRouter = require('./routes/paymentRouter')
@@ -39,11 +39,10 @@ app.use(morgan('dev'))
 app.use(helmet())
 app.use('/market/v1/auth',authRouter)
 app.use('/market/v1/products',authMid,prodRouter)
-app.use('/market/v1/cart',authMid,cartRouter)
 app.use('/market/v1/vendor',authMid,vendorRouter)  
 app.use('/market/v1/admin',authMid,adminRouter)
 app.use('/market/v1/payment',authMid,paymentRouter)
-app.use('/market/v1/orders',authMid,orderRouter)
+
 
 app.use(errorHandler)
 app.use(notFound)
