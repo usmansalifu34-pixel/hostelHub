@@ -1,6 +1,7 @@
 const {authError, badRequest} = require('../errors')
 const {StatusCodes} = require('http-status-codes')
 const userModel = require('../models/userModel')
+
 const mailModel = require('../models/emailModel')
 const passcodeModel =  require('../models/passCode')
 const crypto = require('crypto')
@@ -79,7 +80,8 @@ const resetPassword = async (req,res)=>{
     const {email,UserPassword,code} = req.body
     
     const mail = await passcodeModel.findOne({email})
-    if(!mail) throw new badRequest("User didn't request email verification")
+     console.log(mail)
+    if(!mail) throw new badRequest("Reset code has expired, request another one")
         const{userid} = mail
         if(Date.now()>=mail.expiresAt){
              await passcodeModel.findOneAndDelete({email})
