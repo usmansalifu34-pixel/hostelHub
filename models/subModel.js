@@ -1,7 +1,7 @@
 const mongoose = require('mongoose')
 
 const subSchema  = new mongoose.Schema({
-    userId: {type: mongoose.Schema.Types.ObjectId, required: true},
+    UserId: {type: mongoose.Schema.Types.ObjectId, required: true},
     paymentUrl: {type:String, required:true}
 })
 
