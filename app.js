@@ -3,8 +3,9 @@ const app = express()
 require('dotenv').config()
 
 
-const {confirmPaymentWebhook} = require('./controllers/paymentController')
-app.post('/market/v1/payment/webhook', express.raw({ type: 'application/json' }),confirmPaymentWebhook)
+const {verifySub} = require('./controllers/paymentController')
+app.get('/market/v1/payment/verify',verifySub)
+//app.post('/market/v1/payment/webhook', express.raw({ type: 'application/json' }),confirmPaymentWebhook)
 
 app.use(express.json())
 app.use(express.urlencoded({extended:true}))
@@ -15,6 +16,7 @@ const prodRouter = require('./routes/productsRoutes')
 const vendorRouter = require('./routes/vendorRoute')
 const adminRouter = require('./routes/adminRouter')
 const paymentRouter = require('./routes/paymentRouter')
+
 
 
 
@@ -42,6 +44,7 @@ app.use('/market/v1/products',authMid,prodRouter)
 app.use('/market/v1/vendor',authMid,vendorRouter)  
 app.use('/market/v1/admin',authMid,adminRouter)
 app.use('/market/v1/payment',authMid,paymentRouter)
+
 
 
 app.use(errorHandler)
