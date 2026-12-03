@@ -1,78 +1,47 @@
-const {badRequest,authError} = require('../errors')
+const {badRequest,authError,customError} = require('../errors')
 const {StatusCodes} = require('http-status-codes')
+const userModel = require('../models/userModel')
+const subModel = require('../models/subModel')
 const axios = require('axios')
-const orderModel = require('../models/orderModel')
 const crypto = require('crypto')
+const paystack = require('../config/paystack')
 
-
-const initPayment = async (req,res)=>{
+const initSub = async(req,res)=>{
     const {UserId,email} = req.user
-    const {orderId} = req.params
-    let order = await orderModel.findOne({UserId,_id:orderId})
+    let user=  await userModel.findOne({_id:UserId})
+    if(user.paidUntil>Date.now()) throw new badRequest('User has already made payment')
+        let sub = await subModel.findOne({UserId})
+    if(sub) return res.status(StatusCodes.OK).json({success:true, paymentURL:sub.paymentUrl,message:"Complete payment here"})
 
-    if(!order) throw new badRequest("Order doesn't exist")
-    else if(order.orderStatus==='pending_payment'&& order.paymentUrl) return res.status(StatusCodes.OK).json({success:true, order,message:'Complete your payment'})
-    else if(order.orderStatus!=='pending_payment') throw new badRequest(`This order is ${order.orderStatus} so payment can't be initialized`)
-    const {totalCost} = order
-    try {
-         const response = await axios.post('https://api.paystack.co/transaction/initialize',
-        {email,"amount":totalCost*100},
-        {
-            headers:{
-                Authorization: `Bearer ${process.env.PAYSTACK_TESTKEY}`,
-                "Content-Type": `application/json`
-            }
-        }
-    )
-    if(response.data.status!==true){
-        return res.status(StatusCodes.BAD_REQUEST).json({message:response.data.message})
-    }
+    const response = await paystack.post('/transaction/initialize',{email,amount:100000,plan: process.env.plancode,callback_url: process.env.PAYSTACK_CALLBACK_URL})
+    if(response.data.status!==true) throw new customError("Payment service unavailabe, try again",StatusCodes.BAD_GATEWAY)
+
     const {authorization_url,reference} = response.data.data
-    order = await orderModel.findOneAndUpdate({UserId,_id:orderId},{orderRef:reference,paymentUrl:authorization_url},{returnDocument:"after",runValidators:true})
-    res.status(StatusCodes.OK).json({success:true,authUrl:authorization_url,message:"Payment successfully initialized"})
-    } 
-    catch (error) {
-        throw error
-    }
-   
-}
-const verifyPayment = async(req,res)=>{
-    const {reference} = req.params
-    const response = await axios.get(`https://api.paystack.co/transaction/verify/${reference}`,{
-        headers: {
-            Authorization : `Bearer ${process.env.PAYSTACK_TESTKEY}`
-        }
-    })
-   
-    if(response.data.data.status!== 'success')throw new badRequest('Payment verification failed')
-    const order = await orderModel.findOneAndUpdate({orderRef:reference},{orderStatus:"paid"},{returnDocument:'after',runValidators:true})
-    if(!order) throw new badRequest('Order doesn\'t exist')
-        return res.status(StatusCodes.OK).json({success:true,order,message:"Order paid for successfully"})
+    sub = await subModel.create({UserId,reference,paymentUrl:authorization_url})
+
+    
+    return res.status(StatusCodes.OK).json({success:true,paymentURL:authorization_url, message:"Complete payment here"})
 }
 
-const confirmPaymentWebhook = async (req,res)=>{
+const verifySub = async (req,res) =>{
+    const {reference} = req.query
+    const sub = await subModel.findOne({reference})
+    
+    if(!sub) throw new badRequest("Invalid transacation reference")
+        const {UserId} = sub
+        const response = await paystack.get(`/transaction/verify/${reference}`)
+    if(response.data.data.status!=="success") throw new badRequest('User hasn\'t made a payment')
 
-    const paystackHash = req.headers['x-paystack-signature']
-    const hash = crypto.createHmac('sha512',process.env.PAYSTACK_TESTKEY).update(req.body).digest('hex')
-    //console.log(paystackHash,hash)
-    if(hash!==paystackHash) throw new authError('Invalid key')
-    const {event} = JSON.parse(req.body)
-    const {reference} = JSON.parse(req.body).data
- 
-    let order
-  
-    if(event=== "charge.success"){
-        order = await orderModel.findOneAndUpdate({orderRef:reference,orderStatus:"pending_payment"},{orderStatus:"paid"},{returnDocument:"after",runValidators:true})
-        if(!order){
-            order = await orderModel.findOne({orderRef:reference})
-             if(!order) throw new badRequest('No order has that reference number')
-                return res.status(StatusCodes.OK).json({success:true,order, message:"Order already processed"})
-            }
-        return res.status(StatusCodes.OK).json({success:true,order,message:"Order payment was successful"})
-    }
-    
-    
+        let user  = await userModel.findOneAndUpdate({_id:UserId},{paidUntil:Date.now()+ 2.628e+9},{returnDocument:"after",runValidators:true})
+    await subModel.findOneAndDelete({UserId})
+    return res.status(StatusCodes.OK).json({success:true, user:{
+        email:user.email,role:user.role,status:user.status,paidUntil:user.paidUntil
+    },message:"Payment successfully verified"})
 }
+
 module.exports = {
-    initPayment, verifyPayment, confirmPaymentWebhook
+    initSub,
+    verifySub
 }
+
+
