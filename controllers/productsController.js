@@ -26,7 +26,7 @@ const createProduct = async(req,res)=>{
     const result = await client.send(command)
     //console.log(result)
 
-    const imageUrl = `https://elkahub-images.s3.eu-west-1.amazonaws.com/${key}`
+    const imageUrl = `https://elkahubimages.s3.eu-west-1.amazonaws.com/${key}`
     const product = await model.create({...req.body,image:imageUrl,vendor:UserId,stockQuantity:quantity,status:"pending"})
     res.status(StatusCodes.CREATED).json({success:true,product,message:`Product was successfully created`})
 }
@@ -106,7 +106,7 @@ const updateProduct = async (req,res)=>{
                 Key: key,
                 ContentType: req.file.mimetype
             })
-            prodImage = `https://elkahub-images.s3.us-east-1.amazonaws.com/${key}`
+            prodImage = `https://elkahubimages.s3.us-east-1.amazonaws.com/${key}`
             product = await model.findOneAndUpdate({vendor:UserId,_id:productId},{...req.body,image:prodImage},{returnDocument:"after",runValidators:true})
             
     
