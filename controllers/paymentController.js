@@ -20,7 +20,7 @@ const initSub = async(req,res)=>{
     sub = await subModel.create({UserId,reference,paymentUrl:authorization_url})
 
     
-    return res.status(StatusCodes.OK).json({success:true,paymentURL:authorization_url, message:"Complete payment here"})
+    return res.status(StatusCodes.OK).json({success:true,paymentURL:authorization_url, message:"Your payment link"})
 }
 
 const verifySub = async (req,res) =>{
@@ -34,6 +34,7 @@ const verifySub = async (req,res) =>{
 
         let user  = await userModel.findOneAndUpdate({_id:UserId},{paidUntil:Date.now()+ 2.628e+9},{returnDocument:"after",runValidators:true})
     await subModel.findOneAndDelete({UserId})
+  
     return res.status(StatusCodes.OK).json({success:true, user:{
         email:user.email,role:user.role,status:user.status,paidUntil:user.paidUntil
     },message:"Payment successfully verified"})
