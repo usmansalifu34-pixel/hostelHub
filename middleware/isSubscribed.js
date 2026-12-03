@@ -1,0 +1,12 @@
+const userModel = require('../models/userModel')
+const {badRequest} = require('../errors')
+const isSubscribed = async (req,res,next) =>{
+    const {UserId} = req.user
+    const user = await userModel.findOne({_id:UserId})
+    if(!user) throw new badRequest('User doesn\'t exist')
+        if(user.paidUntil < Date.now()) throw new badRequest('User isn\'t subscrbed')
+            else{
+        return next()
+        }
+}
+module.exports = isSubscribed
