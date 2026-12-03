@@ -6,4 +6,4 @@ const subSchema  = new mongoose.Schema({
     reference: {type:String, required:true}
 })
 
-model.exports = mongoose.model('subscription_data',subSchema)
+module.exports = mongoose.model('subscription_data',subSchema)
