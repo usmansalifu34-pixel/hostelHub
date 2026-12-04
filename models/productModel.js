@@ -5,7 +5,6 @@ const productSchema = new mongoose.Schema({
     image: {type:String},
     description: {type:String, required:[true,"Add a bried description of the product"], maxLength:160},
     inStock:{type:Boolean,required:[true,"Is stock available or not"]},
-    status: {type:String, default:"pending", enum: ["pending","verified","rejected"]},
     vendor: {type:mongoose.Schema.Types.ObjectId,ref:"User", required:true}
 })
 
