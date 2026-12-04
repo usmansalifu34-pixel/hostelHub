@@ -2,6 +2,7 @@ const {badRequest,authError,notFound} = require('../errors')
 const {S3Client,PutObjectCommand,DeleteObjectCommand} = require('@aws-sdk/client-s3')
 const {StatusCodes} = require('http-status-codes')
 const model = require('../models/productModel')
+const userModel = require('../models/userModel')
 
 const client = new S3Client({
     region:"eu-west-1",
@@ -27,20 +28,22 @@ const createProduct = async(req,res)=>{
     //console.log(result)
 
     const imageUrl = `https://elkahubimages.s3.eu-west-1.amazonaws.com/${key}`
-    const product = await model.create({...req.body,image:imageUrl,vendor:UserId,stockQuantity:quantity,status:"pending"})
+    const product = await model.create({...req.body,image:imageUrl,vendor:UserId})
     res.status(StatusCodes.CREATED).json({success:true,product,message:`Product was successfully created`})
 }
 const getProducts = async (req,res)=>{
     let {price,sort,filter,name,page,amount,vendorId} = req.query
-    const queryObject = {status:"verified"}
+    const users = await userModel.find({paidUntil: {$gte: new Date()}})
+    const ids = users.map((user)=>user._id)
+    const queryObject = {}
+    queryObject.vendor = {$in: ids}
+
     if(name){
         queryObject.name = {$regex: name,$options: "i"}
     }
-    if(price){
-        queryObject.price = price
-    }
+ 
     if(vendorId){
-        queryObject.vendor = vendorId
+        queryObject.vendor.$eq = vendorId
     }
     let products = model.find(queryObject)
     if(filter){
@@ -76,8 +79,10 @@ const deleteProduct = async (req,res)=>{
 }
 const getProduct = async(req,res)=>{
     const {productId} = req.params
-    const product = await model.findOne({_id:productId,status:"verified"})
+    
+    const product = await model.findOne({_id:productId}).populate('vendor', 'paidUntil businessName')
     if(!product) throw new notFound("Product doesn't exist")
+        if(product.vendor.paidUntil< Date.now()) throw new badRequest('Vendor isn\'t subscribed, product is hidden')
 
     res.status(StatusCodes.OK).json({success:true,product,message:`Product fetched successfully`})
 }
