@@ -3,9 +3,10 @@ const {S3Client,PutObjectCommand,DeleteObjectCommand} = require('@aws-sdk/client
 const {StatusCodes} = require('http-status-codes')
 const model = require('../models/productModel')
 const userModel = require('../models/userModel')
-
+const region = process.env.bucketRegion
+const bucketName = process.env.bucketName
 const client = new S3Client({
-    region:"eu-west-1",
+    region:region,
     credentials:{
         secretAccessKey:process.env.AWS_SECRET_ACCESS_KEY,
         accessKeyId: process.env.AWS_ACCESS_KEY_ID
@@ -20,14 +21,14 @@ const createProduct = async(req,res)=>{
     const key = `${req.file.originalname}-${Date.now()}`
     const command = new PutObjectCommand({
         Body: req.file.buffer,
-        Bucket: "elkahubimages",
+        Bucket: bucketName,
         Key: key,
         ContentType:req.file.mimetype
     })
     const result = await client.send(command)
     //console.log(result)
 
-    const imageUrl = `https://elkahubimages.s3.eu-west-1.amazonaws.com/${key}`
+    const imageUrl = `https://${bucketName}.s3.${region}.amazonaws.com/${key}`
     const product = await model.create({...req.body,image:imageUrl,vendor:UserId})
     res.status(StatusCodes.CREATED).json({success:true,product,message:`Product was successfully created`})
 }
@@ -71,7 +72,7 @@ const deleteProduct = async (req,res)=>{
     const key = image.slice((image.lastIndexOf('/')+1))
 
     const command = new DeleteObjectCommand({
-        Bucket: "elkahubimages",
+        Bucket: bucketName,
         Key: key
     })
     const response = await client.send(command)
@@ -82,7 +83,8 @@ const getProduct = async(req,res)=>{
     
     const product = await model.findOne({_id:productId}).populate('vendor', 'paidUntil businessName')
     if(!product) throw new notFound("Product doesn't exist")
-        if(product.vendor.paidUntil< Date.now()) throw new badRequest('Vendor isn\'t subscribed, product is hidden')
+        if(product.vendor===null) throw new notFound('Product doesn\'t exist')
+        if(product.vendor.paidUntil< Date.now()) throw new notFound('Product doesn\'t exist')
 
     res.status(StatusCodes.OK).json({success:true,product,message:`Product fetched successfully`})
 }
@@ -93,30 +95,37 @@ const updateProduct = async (req,res)=>{
     if(role!=='vendor') throw new authError("You are not authorized to access this route")
         let product
     if(req.file) {
-        const{buffer} = req.file
-            
-            let prod = await model.findOne({_id:productId})
-            if(!prod) throw new notFound("Product doesn't exist in database")
-            let prodImage = prod.image
-            let key = prodImage.slice(prodImage.lastIndexOf('/')+1)
-            let command = new DeleteObjectCommand({
-                Bucket: "sustainability-market-images",
-                Key: key
-            })
-            await client.send(command)
-            key = `${req.file.originalname}-${Date.now()}`
-            command = new PutObjectCommand({
-                Body: buffer,
-                Bucket: "sustainability-market-images",
-                Key: key,
-                ContentType: req.file.mimetype
-            })
-            prodImage = `https://elkahubimages.s3.us-east-1.amazonaws.com/${key}`
-            product = await model.findOneAndUpdate({vendor:UserId,_id:productId},{...req.body,image:prodImage},{returnDocument:"after",runValidators:true})
-            
-    
-    }
-    
+    const {buffer} = req.file
+
+    const prod = await model.findOne({_id:productId, vendor:UserId})
+    if(!prod) throw new notFound("Product doesn't exist in database")
+
+    // remember the old image's key before anything changes
+    const oldKey = prod.image.slice(prod.image.lastIndexOf('/') + 1)
+
+    // 1. upload the new image
+    const newKey = `${req.file.originalname}-${Date.now()}`
+    await client.send(new PutObjectCommand({
+        Body: buffer,
+        Bucket: bucketName,
+        Key: newKey,
+        ContentType: req.file.mimetype
+    }))
+
+    // 2. point the product at the new image
+    const newImage = `https://${bucketName}.s3.${region}.amazonaws.com/${newKey}`
+    product = await model.findOneAndUpdate(
+        {vendor:UserId, _id:productId},
+        {...req.body, image:newImage},
+        {returnDocument:"after", runValidators:true}
+    )
+
+    // 3. only now delete the old image
+    await client.send(new DeleteObjectCommand({
+        Bucket: bucketName,
+        Key: oldKey
+    }))
+}
     
     else{
         product = await model.findOneAndUpdate({vendor:UserId,_id:productId},req.body,{runValidators:true,returnDocument:"after"})
