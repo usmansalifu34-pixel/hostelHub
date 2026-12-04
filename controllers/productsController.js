@@ -126,33 +126,11 @@ const updateProduct = async (req,res)=>{
     }
 
 
-const getProductsAdmin = async (req,res)=>{
-    let {status,page,count} = req.query
-    if(!page) page = 1
-    if(!count) count  = 5
-    let amount = (page-1)*count
-    const products = await model.find({status}).skip(amount).limit(count)
-    res.status(StatusCodes.OK).json({success:true, products,message:"Products fetched successfully",noHits:products.length})
-    
-}
 
-const getProductAdmin = async (req,res)=>{
-    const {productId} = req.params
-    const product = await model.findOne({_id:productId})
-    if(!product) throw new notFound("Product doesn't exist")
-        res.status(StatusCodes.OK).json({success:true,product,message:"Product fetched successfully"})
-}
 
-const verifyProduct = async (req,res)=>{
-    const {productId} = req.params
-    const {status} = req.body
-    const product = await model.findOneAndUpdate({_id:productId},{status},{returnDocument:"after",runValidators:true})
-    if(status==="verified") return res.status(StatusCodes.OK).json({success:true,product,message:"Product verified successfully"})
-    else{
-        return res.status(StatusCodes.OK).json({success:true,product,message:"Product rejected successfully"})
-    }
-}
+
+
 
 module.exports = {createProduct,getProducts,
                 deleteProduct,getProduct,
-                updateProduct,getProductsAdmin,verifyProduct,getProductAdmin}
+                updateProduct}
