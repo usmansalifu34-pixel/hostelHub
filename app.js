@@ -3,9 +3,9 @@ const app = express()
 require('dotenv').config()
 
 
-const {verifySub} = require('./controllers/paymentController')
+const {verifySub,confirmPaymentWebhook} = require('./controllers/paymentController')
 app.get('/market/v1/payment/verify',verifySub)
-//app.post('/market/v1/payment/webhook', express.raw({ type: 'application/json' }),confirmPaymentWebhook)
+app.post('/market/v1/payment/webhook', express.raw({ type: 'application/json' }),confirmPaymentWebhook)
 
 app.use(express.json())
 app.use(express.urlencoded({extended:true}))
