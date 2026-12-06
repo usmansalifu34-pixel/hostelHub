@@ -72,8 +72,9 @@ const verifyEmail = async (req,res)=>{
     }
         await mailModel.findOneAndDelete({email})
         let user = await userModel.findOneAndUpdate({email},{status:"verified"},{returnDocument:'after',runValidators:true}).select("-password")
-    return res.status(StatusCodes.OK).json({success:true,user,message:"Email verified successfully"})
-}
+     const token = user.createJWT()
+         res.status(StatusCodes.OK).json({success:true,user:{name:user.name,email,role:user.role,userID:user._id},token,message:`Registration successful`})
+     }
 
 
 const resetPassword = async (req,res)=>{
