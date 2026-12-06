@@ -9,8 +9,16 @@ const userSchema = new mongoose.Schema({
     status: {type:String,default: "unverified", enum: ["unverified","verified"]},
     businessName: {type:String},
     businessDescription: {type:String, maxLength: 250},
-    paidUntil: {type:Date}
+    paidUntil: {type:Date},
+    subCode: {type:String},
+    emailToken: {type:String}
 })
+
+userSchema.index(
+    {subCode:1,emailToken:1},
+    {unique:true,partialFilterExpression:{subCode:{$type:"string"},emailToken:{$type:"string"}}}
+)
+
 
 
 
