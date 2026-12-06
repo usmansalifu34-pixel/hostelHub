@@ -40,9 +40,70 @@ const verifySub = async (req,res) =>{
     },message:"Payment successfully verified"})
 }
 
+const confirmPaymentWebhook = async (req,res)=>{
+
+    const paystackHash = req.headers['x-paystack-signature']
+    const hash = crypto.createHmac('sha512',process.env.PAYSTACK_TESTKEY).update(req.body).digest('hex')
+    //console.log(paystackHash,hash)
+    if(hash!==paystackHash) throw new authError('Invalid key')
+        req.body = JSON.parse(req.body)
+    const {event} = req.body
+   
+    let user
+    if(event==='subscription.create'){
+         const {email} = req.body.data.customer
+        const {subscription_code,email_token,next_payment_date} = req.body.data
+        
+         user = await userModel.findOneAndUpdate({email},{subCode:subscription_code,emailToken:email_token,paidUntil:next_payment_date},{returnDocument:'after',runValidators:true})
+         return res.sendStatus(200)
+    }
+    
+    
+   
+    if(event=== "charge.success"){
+         const {email} = req.body.data.customer
+        if(!req.body.data.plan) return res.status(StatusCodes.OK).json({message:"Tears in the rain"})
+        if(req.body.data.plan.plan_code !== process.env.plancode) return res.status(StatusCodes.OK).json({message:"Tears in the rain"})
+   
+
+   
+  
+       user = await userModel.findOneAndUpdate({email},{paidUntil:Date.now()+ 2.628e+9},{returnDocument:"after",runValidators:true})
+      
+        return res.status(StatusCodes.OK).json({message:"Tears in the rain"})
+    }
+    else{
+        return res.status(StatusCodes.OK).json({message:"Tears in the rain"})
+    }
+    
+}
+
+const cancelSub = async (req,res)=>{
+    const {UserId} = req.user
+    let user = await userModel.findOne({_id:UserId}).select('-password')
+    if(!user) throw new badRequest("User doesn't exist")
+        try {
+            const {subCode, emailToken} = user
+    const response = await paystack.post('/subscription/disable',{  "code": subCode,
+  "token": emailToken})
+  console.log(response)
+  if(response.data.status!==true) throw new customError("An error occured, try again",StatusCodes.BAD_GATEWAY)
+      const message = response.data.message
+  return res.status(StatusCodes.OK).json({
+    success:true,
+    user,
+    message
+  })
+        } catch (error) {
+            throw new customError("An error occured, try again",StatusCodes.BAD_GATEWAY)
+        }
+    
+}
+
 module.exports = {
     initSub,
-    verifySub
+    verifySub,
+    confirmPaymentWebhook
 }
 
 
