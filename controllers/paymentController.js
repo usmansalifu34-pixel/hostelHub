@@ -83,24 +83,24 @@ const cancelSub = async (req,res)=>{
     let user = await userModel.findOne({_id:UserId})
     if(!user) throw new badRequest("User doesn't exist")
         
-        try {
             const {subCode, emailToken} = user
             if(!subCode || !emailToken) throw new badRequest("User doesn't have an active subscription plan")
-    const response = await paystack.post('/subscription/disable',{  "code": subCode,
-  "token": emailToken})
-  console.log(response)
-  if(response.data.status!==true) throw new customError("An error occured, try again",StatusCodes.BAD_GATEWAY)
-      const message = response.data.message
-    user = await userModel.findOneAndUpdate({_id:UserId},{ $unset: { subCode: "", emailToken: "" } },{returnDocument:"after",runValidators:true})
-   
-  return res.status(StatusCodes.OK).json({
-    success:true,
-     user:{
-        email:user.email,role:user.role,status:user.status,paidUntil:user.paidUntil
-    },
-    message
-  })
-        } catch (error) {
+        try {
+
+        const response = await paystack.post('/subscription/disable',{  "code": subCode, "token": emailToken})
+    console.log(response)
+    if(response.data.status!==true) throw new customError("An error occured, try again",StatusCodes.BAD_GATEWAY)
+        const message = response.data.message
+        user = await userModel.findOneAndUpdate({_id:UserId},{ $unset: { subCode: "", emailToken: "" } },{returnDocument:"after",runValidators:true})
+    
+    return res.status(StatusCodes.OK).json({
+        success:true,
+        user:{
+            email:user.email,role:user.role,status:user.status,paidUntil:user.paidUntil
+        },
+        message
+    })
+            } catch (error) {
             if(error.response){
                 throw new badRequest(error.response.data.message)
             }
@@ -114,7 +114,8 @@ const cancelSub = async (req,res)=>{
 module.exports = {
     initSub,
     verifySub,
-    confirmPaymentWebhook
+    confirmPaymentWebhook,
+    cancelSub
 }
 
 
