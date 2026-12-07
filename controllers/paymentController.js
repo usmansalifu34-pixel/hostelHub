@@ -80,7 +80,7 @@ const confirmPaymentWebhook = async (req,res)=>{
 
 const cancelSub = async (req,res)=>{
     const {UserId} = req.user
-    let user = await userModel.findOne({_id:UserId}).select('-password')
+    let user = await userModel.findOneAndUpdate({_id:UserId},{ $unset: { subCode: "", emailToken: "" } },{returnDocument:"after",runValidators:true})
     if(!user) throw new badRequest("User doesn't exist")
         try {
             const {subCode, emailToken} = user
@@ -95,7 +95,12 @@ const cancelSub = async (req,res)=>{
     message
   })
         } catch (error) {
+            if(error.response){
+                throw new badRequest(err.response.data.message)
+            }
+            else{
             throw new customError("An error occured, try again",StatusCodes.BAD_GATEWAY)
+            }
         }
     
 }
