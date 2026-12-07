@@ -85,6 +85,7 @@ const cancelSub = async (req,res)=>{
         
         try {
             const {subCode, emailToken} = user
+            if(!subCode || !emailToken) throw new badRequest("User doesn't have an active subscription plan")
     const response = await paystack.post('/subscription/disable',{  "code": subCode,
   "token": emailToken})
   console.log(response)
@@ -101,7 +102,7 @@ const cancelSub = async (req,res)=>{
   })
         } catch (error) {
             if(error.response){
-                throw new badRequest(err.response.data.message)
+                throw new badRequest(error.response.data.message)
             }
             else{
             throw new customError("An error occured, try again",StatusCodes.BAD_GATEWAY)
