@@ -88,7 +88,7 @@ const cancelSub = async (req,res)=>{
         try {
 
         const response = await paystack.post('/subscription/disable',{  "code": subCode, "token": emailToken})
-    console.log(response)
+  
     if(response.data.status!==true) throw new customError("An error occured, try again",StatusCodes.BAD_GATEWAY)
         const message = response.data.message
         user = await userModel.findOneAndUpdate({_id:UserId},{ $unset: { subCode: "", emailToken: "" } },{returnDocument:"after",runValidators:true})
