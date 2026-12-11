@@ -101,8 +101,10 @@ const resetPassword = async (req,res)=>{
         let user = await userModel.findById(userid)
         user.password  = UserPassword
         await user.save()
-        
-    return res.status(StatusCodes.OK).json({success:true,message:"Password changed successfully"})
+        const token = user.createJWT()
+    res.status(StatusCodes.OK).json({success:true,user:{name:user.name,email,role:user.role,userID:user._id},token,message:`Password changed successfully`})
+
+    
 }
 
 const listVendors = async (req,res)=>{
