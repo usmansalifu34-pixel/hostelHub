@@ -54,7 +54,7 @@ const confirmPaymentWebhook = async (req,res)=>{
          const {email} = req.body.data.customer
         const {subscription_code,email_token,next_payment_date} = req.body.data
         
-         user = await userModel.findOneAndUpdate({email},{subCode:subscription_code,emailToken:email_token,paidUntil:next_payment_date},{returnDocument:'after',runValidators:true})
+         user = await userModel.findOneAndUpdate({email},{subCode:subscription_code,emailToken:email_token,paidUntil:next_payment_date,subStatus:"active"},{returnDocument:'after',runValidators:true})
          return res.sendStatus(200)
     }
     
