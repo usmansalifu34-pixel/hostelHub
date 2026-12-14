@@ -17,7 +17,7 @@ const initSub = async(req,res)=>{
     if(response.data.status!==true) throw new customError("Payment service unavailabe, try again",StatusCodes.BAD_GATEWAY)
 
     const {authorization_url,reference} = response.data.data
-    sub = await subModel.create({UserId,reference,paymentUrl:authorization_url})
+    sub = await subModel.create({UserId,email,reference,paymentUrl:authorization_url})
 
     
     return res.status(StatusCodes.OK).json({success:true,paymentURL:authorization_url, message:"Your payment link"})
@@ -32,7 +32,7 @@ const verifySub = async (req,res) =>{
         const response = await paystack.get(`/transaction/verify/${reference}`)
     if(response.data.data.status!=="success") throw new badRequest('User hasn\'t made a payment')
 
-        let user  = await userModel.findOneAndUpdate({_id:UserId},{paidUntil:Date.now()+ 2.628e+9},{returnDocument:"after",runValidators:true})
+        let user  = await userModel.findOneAndUpdate({_id:UserId},{paidUntil:Date.now()+ 2.628e+9,subStatus:"active"},{returnDocument:"after",runValidators:true})
     await subModel.findOneAndDelete({UserId})
   
     return res.status(StatusCodes.OK).json({success:true, user:{
@@ -58,6 +58,12 @@ const confirmPaymentWebhook = async (req,res)=>{
          return res.sendStatus(200)
     }
     
+    if(event==='subscription.disable'){
+        const{email} = req.body.data.customer
+        const tempData = await subModel.findOneAndDelete({email})
+        await userModel.findOneAndUpdate({email},{subStatus:"cancelled"},{returnDocument:"after",runValidators:true})
+        return res.sendStatus(200)
+    }
     
    
     if(event=== "charge.success"){
@@ -91,7 +97,7 @@ const cancelSub = async (req,res)=>{
   
     if(response.data.status!==true) throw new customError("An error occured, try again",StatusCodes.BAD_GATEWAY)
         const message = response.data.message
-        user = await userModel.findOneAndUpdate({_id:UserId},{ $unset: { subCode: "", emailToken: "" } },{returnDocument:"after",runValidators:true})
+        user = await userModel.findOneAndUpdate({_id:UserId}, {subStatus:"non-renewing"} ,{returnDocument:"after",runValidators:true})
     
     return res.status(StatusCodes.OK).json({
         success:true,
