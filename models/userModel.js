@@ -11,7 +11,8 @@ const userSchema = new mongoose.Schema({
     businessDescription: {type:String, maxLength: 250},
     paidUntil: {type:Date},
     subCode: {type:String},
-    emailToken: {type:String}
+    emailToken: {type:String},
+    subStatus:{type:String, enum:["active","non-renewing","cancelled"]}
 })
 
 userSchema.index(
