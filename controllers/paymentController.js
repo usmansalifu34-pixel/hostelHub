@@ -118,6 +118,23 @@ const cancelSub = async (req,res)=>{
     
 }
 
+const enableSub = async (req,res)=>{
+    const {UserId,role} = req.user
+    if(role!=="vendor") throw new authError("User is not authorized to access this route")
+    const sub = await subModel.findOne({_id:UserId})
+    if(!sub) throw new badRequest("User doesn't have an active subscription")
+        const {subCode,emailToken} = sub
+    const response = await paystack.post("/subscription/enable",{code:subCode,token:emailToken})
+    if(response.body.data.status!==true) throw new customError("Something went wrong on our end",StatusCodes.BAD_GATEWAY)
+        let user = await userModel.findOneAndUpdate({_id:UserId},{subStatus:"active"},{returnDocument:"after",runValidators:true})
+    if(!user) throw new badRequest("User doesn't exist in database")
+        
+         return res.status(StatusCodes.OK).json({success:true, user:{
+        email:user.email,role:user.role,status:user.status,paidUntil:user.paidUntil
+    },message:"Subscription enabled successfully"})
+    
+}
+
 module.exports = {
     initSub,
     verifySub,
