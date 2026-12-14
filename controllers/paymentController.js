@@ -9,7 +9,7 @@ const paystack = require('../config/paystack')
 const initSub = async(req,res)=>{
     const {UserId,email} = req.user
     let user=  await userModel.findOne({_id:UserId})
-    if(user.paidUntil>Date.now()) throw new badRequest('User has already made payment')
+    if(user.paidUntil>Date.now()) return res.status(StatusCodes.OK).json({success:true,link:"/market/v1/sub/enable",message:"User has an active subscription and is being redirected to enable subscription"})
         let sub = await subModel.findOne({UserId})
     if(sub) return res.status(StatusCodes.OK).json({success:true, paymentURL:sub.paymentUrl,message:"Complete payment here"})
 
@@ -121,17 +121,24 @@ const cancelSub = async (req,res)=>{
 const enableSub = async (req,res)=>{
     const {UserId,role} = req.user
     if(role!=="vendor") throw new authError("User is not authorized to access this route")
-    const sub = await subModel.findOne({_id:UserId})
-    if(!sub) throw new badRequest("User doesn't have an active subscription")
-        const {subCode,emailToken} = sub
-    const response = await paystack.post("/subscription/enable",{code:subCode,token:emailToken})
-    if(response.body.data.status!==true) throw new customError("Something went wrong on our end",StatusCodes.BAD_GATEWAY)
-        let user = await userModel.findOneAndUpdate({_id:UserId},{subStatus:"active"},{returnDocument:"after",runValidators:true})
+    let user = await userModel.findOne({_id:UserId})
+    if(!user)throw new badRequest("User doesn't exist")
+        let {subCode,emailToken,subStatus} = user
+    if(!subCode || !emailToken) throw new badRequest("User doesn't have an active subscription")
+        if(subStatus!=="non-renewing") throw new badRequest("User has an active subscription or should initialize subscription")
+            try {
+                 const response = await paystack.post("/subscription/enable",{code:subCode,token:emailToken})
+    if(response.data.status!==true) throw new customError("Something went wrong on our end",StatusCodes.BAD_GATEWAY)
+        user = await userModel.findOneAndUpdate({_id:UserId},{subStatus:"active"},{returnDocument:"after",runValidators:true})
     if(!user) throw new badRequest("User doesn't exist in database")
         
          return res.status(StatusCodes.OK).json({success:true, user:{
         email:user.email,role:user.role,status:user.status,paidUntil:user.paidUntil
     },message:"Subscription enabled successfully"})
+            } catch (error) {
+                throw error
+            }
+   
     
 }
 
@@ -139,7 +146,8 @@ module.exports = {
     initSub,
     verifySub,
     confirmPaymentWebhook,
-    cancelSub
+    cancelSub,
+    enableSub
 }
 
 
