@@ -61,7 +61,7 @@ const confirmPaymentWebhook = async (req,res)=>{
     if(event==='subscription.disable'){
         const{email} = req.body.data.customer
         const tempData = await subModel.findOneAndDelete({email})
-        await userModel.findOneAndUpdate({email},{subStatus:"cancelled"},{returnDocument:"after",runValidators:true})
+        await userModel.findOneAndUpdate({email},{subStatus:"cancelled",$unset:{subCode:"",emailToken:""}},{returnDocument:"after",runValidators:true})
         return res.sendStatus(200)
     }
     
@@ -89,8 +89,9 @@ const cancelSub = async (req,res)=>{
     let user = await userModel.findOne({_id:UserId})
     if(!user) throw new badRequest("User doesn't exist")
         
-            const {subCode, emailToken} = user
+            const {subCode, emailToken,subStatus} = user
             if(!subCode || !emailToken) throw new badRequest("User doesn't have an active subscription plan")
+                if(subStatus!=="active") throw new badRequest("User's subscription is not active")
         try {
 
         const response = await paystack.post('/subscription/disable',{  "code": subCode, "token": emailToken})
