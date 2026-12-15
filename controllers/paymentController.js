@@ -9,7 +9,9 @@ const paystack = require('../config/paystack')
 const initSub = async(req,res)=>{
     const {UserId,email} = req.user
     let user=  await userModel.findOne({_id:UserId})
-    if(user.paidUntil>Date.now()) return res.status(StatusCodes.OK).json({success:true,link:"/market/v1/sub/enable",message:"User has an active subscription and is being redirected to enable subscription"})
+    let {subStatus} = user
+    if(user.paidUntil>Date.now() && subStatus ==="non-renewing") return res.status(StatusCodes.OK).json({success:true,link:"/market/v1/sub/enable",message:"User has an active subscription and is being redirected to enable subscription"})
+        else if(subStatus==="active") throw new badRequest("User already has an active subscription")
         let sub = await subModel.findOne({UserId})
     if(sub) return res.status(StatusCodes.OK).json({success:true, paymentURL:sub.paymentUrl,message:"Complete payment here"})
 
@@ -136,7 +138,10 @@ const enableSub = async (req,res)=>{
         email:user.email,role:user.role,status:user.status,paidUntil:user.paidUntil
     },message:"Subscription enabled successfully"})
             } catch (error) {
-                throw error
+                if(error.response.data.message) throw new customError(error.response.data.message,StatusCodes.BAD_GATEWAY)
+                    else if(!error.response) throw new customError("Network timeout, try again",StatusCodes.GATEWAY_TIMEOUT)
+                throw new customError("Something went wrong on our end",StatusCodes.BAD_GATEWAY)
+                    
             }
    
     
