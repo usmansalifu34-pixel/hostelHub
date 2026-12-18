@@ -6,9 +6,11 @@ const errorHandler = (err,req,res,next)=>{
     let customErr = {
         success: false,
         statusCode:err.statusCode || StatusCodes.INTERNAL_SERVER_ERROR,
-        msg: 'Something went wrong'
+        msg: err.message|| 'Something went wrong'
     }
-
+    if(err.name==="MongooseServerSelectionError" || err.name==="MongoNetworkError"){
+        customErr.msg = "Something went wrong"
+    }
     if(err.name==='ValidationError'){
         customErr.msg = Object.values(err.errors).map((item)=>item.message).join(',')
         customErr.statusCode = 400
