@@ -138,10 +138,15 @@ const enableSub = async (req,res)=>{
         email:user.email,role:user.role,status:user.status,paidUntil:user.paidUntil
     },message:"Subscription enabled successfully"})
             } catch (error) {
-                if(error.response.data.message) throw new customError(error.response.data.message,StatusCodes.BAD_GATEWAY)
-                    else if(!error.response) throw new customError("Network timeout, try again",StatusCodes.GATEWAY_TIMEOUT)
-                throw new customError("Something went wrong on our end",StatusCodes.BAD_GATEWAY)
+                if(axios.isAxiosError(error)){ 
+                    if(!error.response) throw new customError("Network timeout, try again",StatusCodes.GATEWAY_TIMEOUT)
+               
+                         else if(error.response.data.message) throw new customError(error.response.data.message,error.response.status)
+                       else {throw new customError("Something went wrong on our end",StatusCodes.BAD_GATEWAY)}
                     
+                     }
+                    else {throw error}
+              
             }
    
     
