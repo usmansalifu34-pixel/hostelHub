@@ -6,7 +6,7 @@ const errorHandler = (err,req,res,next)=>{
     let customErr = {
         success: false,
         statusCode:err.statusCode || StatusCodes.INTERNAL_SERVER_ERROR,
-        msg: err.message|| 'Something went wrong'
+        msg: 'Something went wrong'
     }
 
     if(err.name==='ValidationError'){
@@ -22,7 +22,7 @@ const errorHandler = (err,req,res,next)=>{
         customErr.msg = `Duplicate value entered for ${Object.keys(err.keyValue)} field, please choose another value`
         customErr.statusCode = 400
     }
-     
+     console.log(err)
     return res.status(customErr.statusCode).json(customErr)
 }
 
