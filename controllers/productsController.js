@@ -12,12 +12,26 @@ const client = new S3Client({
         accessKeyId: process.env.AWS_ACCESS_KEY_ID
     }
 })
+const EDITABLE = ['name', 'price', 'description', 'inStock']
+
+const pickEditable = (body) => {
+    const updates = {}
+    for (const field of EDITABLE) {
+        if (body[field] !== undefined) updates[field] = body[field]
+    }
+    return updates
+}
 
 const createProduct = async(req,res)=>{
     const {role,UserId,status} = req.user
- 
-    const {quantity} = req.body
-    if(role!=="vendor"|| status!=="verified") throw new customError('You are not authorized or verified to access this route',StatusCodes.FORBIDDEN)
+     if(role!=="vendor"|| status!=="verified") throw new customError('You are not authorized or verified to access this route',StatusCodes.FORBIDDEN)
+   
+    let user = await userModel.findOne({_id:UserId})
+    if(!user) throw new notFound("User doesn't exist")
+    let{paidUntil} = user
+    if(!paidUntil || paidUntil< Date.now()) throw new customError("User's subscription has expired and is not allowed to make products",StatusCodes.FORBIDDEN)
+    //const {quantity} = req.body
+if(!req.file) throw new badRequest("Please upload an image of your product")
     const key = `${req.file.originalname}-${Date.now()}`
     const command = new PutObjectCommand({
         Body: req.file.buffer,
@@ -29,7 +43,7 @@ const createProduct = async(req,res)=>{
     //console.log(result)
 
     const imageUrl = `https://${bucketName}.s3.${region}.amazonaws.com/${key}`
-    const product = await model.create({...req.body,image:imageUrl,vendor:UserId})
+    const product = await model.create({...pickEditable(req.body),image:imageUrl,vendor:UserId})
     res.status(StatusCodes.CREATED).json({success:true,product,message:`Product was successfully created`})
 }
 const getProducts = async (req,res)=>{
@@ -116,7 +130,7 @@ const updateProduct = async (req,res)=>{
     const newImage = `https://${bucketName}.s3.${region}.amazonaws.com/${newKey}`
     product = await model.findOneAndUpdate(
         {vendor:UserId, _id:productId},
-        {...req.body, image:newImage},
+        {...pickEditable(req.body), image:newImage},
         {returnDocument:"after", runValidators:true}
     )
 
@@ -128,7 +142,7 @@ const updateProduct = async (req,res)=>{
 }
     
     else{
-        product = await model.findOneAndUpdate({vendor:UserId,_id:productId},req.body,{runValidators:true,returnDocument:"after"})
+        product = await model.findOneAndUpdate({vendor:UserId,_id:productId},pickEditable(req.body),{runValidators:true,returnDocument:"after"})
     }
     if(!product) throw new notFound("Product doesn't exist in database")
         res.status(StatusCodes.OK).json({success:true,product,message:`Product updated successfully`})
