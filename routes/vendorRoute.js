@@ -4,9 +4,10 @@ const router = express.Router()
 const {param} = require('express-validator')
 const addValidators = require('../middleware/addValidators')
 const checkValidity = require('../middleware/checkValidation')
-const {checkProfile} = require('../controllers/vendorController')
+const {checkProfile,listVendorsPublic} = require('../controllers/vendorController')
 
 
 router.route('/profile').get(checkProfile)
+router.route('/vendors').get(listVendorsPublic)
 module.exports = router
 
