@@ -4,7 +4,7 @@ const isSubscribed = async (req,res,next) =>{
     const {UserId} = req.user
     const user = await userModel.findOne({_id:UserId})
     if(!user) throw new badRequest('User doesn\'t exist')
-        if(user.paidUntil < Date.now()) throw new badRequest('User isn\'t subscrbed')
+        if(user.paidUntil < Date.now() || user.paidUntil===undefined) throw new badRequest('User isn\'t subscribed')
             else{
         return next()
         }
