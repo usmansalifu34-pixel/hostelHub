@@ -11,6 +11,9 @@ const errorHandler = (err,req,res,next)=>{
     if(err.name==="MongooseServerSelectionError" || err.name==="MongoNetworkError"){
         customErr.msg = "Something went wrong"
     }
+    if(customErr.statusCode == 500){
+        customErr.msg = "Something went wrong"
+    }
     if(err.name==='ValidationError'){
         customErr.msg = Object.values(err.errors).map((item)=>item.message).join(',')
         customErr.statusCode = 400
