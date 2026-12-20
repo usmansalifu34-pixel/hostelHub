@@ -147,7 +147,7 @@ const checkProfile = async (req,res)=>{
 
 
 const listVendorsPublic = async (req,res)=>{
-    const vendors = await userModel.find({role:vendor, status:verified})
+    const vendors = await userModel.find({role:vendor, status:"verified",subStatus:"active"})
     if(vendors.length === 0) return res.status(statusCodes.OK).json({success:true,vendors,message:`No vendors yet`})
     return res.status(statusCodes.OK).json({success:true,vendors,message:`Vendors fetched successfully`})
     
