@@ -33,7 +33,7 @@ const initSub = async(req,res)=>{
     let {paid_at} = response.data.data
     paid_at = new Date(paid_at).getTime()
     await userModel.findOneAndUpdate({_id:UserId},{subStatus:"active",paidUntil: paid_at +2.628e+9 },{returnDocument:"after",runValidators:true})
-    
+      await subModel.findOneAndDelete({UserId})
         return res.status(StatusCodes.OK).json({success:true, message:"Payment was successful"})
     }
 
