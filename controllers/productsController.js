@@ -1,4 +1,4 @@
-const {badRequest,authError,notFound} = require('../errors')
+const {badRequest,authError,notFound,customError} = require('../errors')
 const {S3Client,PutObjectCommand,DeleteObjectCommand} = require('@aws-sdk/client-s3')
 const {StatusCodes} = require('http-status-codes')
 const model = require('../models/productModel')
