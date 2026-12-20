@@ -10,10 +10,31 @@ const initSub = async(req,res)=>{
     const {UserId,email} = req.user
     let user=  await userModel.findOne({_id:UserId})
     let {subStatus} = user
-    if(user.paidUntil>Date.now() && subStatus ==="non-renewing") return res.status(StatusCodes.OK).json({success:true,link:"/market/v1/sub/enable",message:"User has an active subscription and is being redirected to enable subscription"})
+    if(user.paidUntil>Date.now() && subStatus ==="non-renewing") return res.status(StatusCodes.OK).json({success:true,link:"/market/v1/sub/enable",message:"User has an active subscription"})
         else if(subStatus==="active") throw new badRequest("User already has an active subscription")
         let sub = await subModel.findOne({UserId})
-    if(sub) return res.status(StatusCodes.OK).json({success:true, paymentURL:sub.paymentUrl,message:"Complete payment here"})
+    if(sub) {
+
+        const {reference} =sub
+
+        const response = await paystack.get(`/transaction/verify/${reference}`)
+
+    if(response.data.data.status!=="success"){
+        
+         const response = await paystack.post('/transaction/initialize',{email,amount:100000,plan: process.env.plancode,callback_url: process.env.PAYSTACK_CALLBACK_URL})
+    if(response.data.status!==true) throw new customError("Payment service unavailabe, try again",StatusCodes.BAD_GATEWAY)
+        const {authorization_url,reference} = response.data.data
+    sub = await subModel.create({UserId,email,reference,paymentUrl:authorization_url})
+
+    
+    return res.status(StatusCodes.OK).json({success:true,paymentURL:authorization_url, message:"Your payment link"})
+
+    }
+    const {paid_at} = response.data.data
+    await userModel.findOneAndUpdate({_id:UserId},{subStatus:"active",paidUntil:paid_at +2.628e+9 },{returnDocument:"after",runValidators:true})
+    
+        return res.status(StatusCodes.OK).json({success:true, message:"Payment was successful"})
+    }
 
     const response = await paystack.post('/transaction/initialize',{email,amount:100000,plan: process.env.plancode,callback_url: process.env.PAYSTACK_CALLBACK_URL})
     if(response.data.status!==true) throw new customError("Payment service unavailabe, try again",StatusCodes.BAD_GATEWAY)
@@ -70,13 +91,15 @@ const confirmPaymentWebhook = async (req,res)=>{
    
     if(event=== "charge.success"){
          const {email} = req.body.data.customer
+         const {authorization_code}  = req.body.data.authorization
+
         if(!req.body.data.plan) return res.status(StatusCodes.OK).json({message:"Tears in the rain"})
         if(req.body.data.plan.plan_code !== process.env.plancode) return res.status(StatusCodes.OK).json({message:"Tears in the rain"})
    
 
    
   
-       user = await userModel.findOneAndUpdate({email},{paidUntil:Date.now()+ 2.628e+9},{returnDocument:"after",runValidators:true})
+       user = await userModel.findOneAndUpdate({email},{authCode:authorization_code,paidUntil:Date.now()+ 2.628e+9},{returnDocument:"after",runValidators:true})
       
         return res.status(StatusCodes.OK).json({message:"Tears in the rain"})
     }
@@ -110,12 +133,15 @@ const cancelSub = async (req,res)=>{
         message
     })
             } catch (error) {
-            if(error.response){
-                throw new badRequest(error.response.data.message)
-            }
-            else{
-            throw new customError("An error occured, try again",StatusCodes.BAD_GATEWAY)
-            }
+            if(axios.isAxiosError(error)){ 
+                    if(!error.response) throw new customError("Network timeout, try again",StatusCodes.GATEWAY_TIMEOUT)
+               
+                         else if(error.response.data.message) throw new customError(error.response.data.message,error.response.status)
+                       else {throw new customError("Something went wrong on our end",StatusCodes.BAD_GATEWAY)}
+                    
+                     }
+                    else {throw error}
+              
         }
     
 }
@@ -125,11 +151,12 @@ const enableSub = async (req,res)=>{
     if(role!=="vendor") throw new authError("User is not authorized to access this route")
     let user = await userModel.findOne({_id:UserId})
     if(!user)throw new badRequest("User doesn't exist")
-        let {subCode,emailToken,subStatus} = user
-    if(!subCode || !emailToken) throw new badRequest("User doesn't have an active subscription")
+     const{email,authCode,subStatus,paidUntil} = user
+      if(!authCode)throw new badRequest("User has never initiliazed subscription")
         if(subStatus!=="non-renewing") throw new badRequest("User has an active subscription or should initialize subscription")
+          
             try {
-                 const response = await paystack.post("/subscription/enable",{code:subCode,token:emailToken})
+                 const response = await paystack.post("/subscription",{customer:email, plan:process.env.plancode,authorization:authCode,start_date:paidUntil})
     if(response.data.status!==true) throw new customError("Something went wrong on our end",StatusCodes.BAD_GATEWAY)
         user = await userModel.findOneAndUpdate({_id:UserId},{subStatus:"active"},{returnDocument:"after",runValidators:true})
     if(!user) throw new badRequest("User doesn't exist in database")
