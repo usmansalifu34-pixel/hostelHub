@@ -7,22 +7,9 @@ const passcodeModel =  require('../models/passCode')
 const crypto = require('crypto')
 const sendMail = require('../middleware/sendEmail')
 const {hashCode,compareCode} = require('../middleware/hash')
-const { query } = require('express-validator')
+//const { query } = require('express-validator')
 
-const updateProfile = async (req,res)=>{
-    const {businessName,businessDescription} = req.body
-    const {UserId,role} = req.user
-    let queryObj = {}
-    
-    if(role!=="vendor") throw new authError("You aren't authorised to access this route")
-       
 
-        const user = await userModel.findOneAndUpdate({_id:UserId},
-    {businessName,businessDescription},
-    {returnDocument:"after",runValidators:true}).select("-password -__v")
-
-    res.status(StatusCodes.OK).json({success:true,user,message:"Vendor profile updated successfully"})
-}
 
 const requestEmailVerificationCode = async(req,res)=>{
     const {UserId} = req.user
@@ -123,7 +110,7 @@ const listVendorsPublic = async (req,res)=>{
     return res.status(StatusCodes.OK).json({success:true,vendors,message:`Vendors fetched successfully`})
     
 }
-module.exports = {updateProfile,
+module.exports = {
     checkProfile,verifyEmail,requestEmailVerificationCode
     ,resetPassword,requestPasswordChangeCode,
     listVendorsPublic
