@@ -15,7 +15,8 @@ const client = new S3Client({
 
 const createProduct = async(req,res)=>{
     const {role,UserId,status} = req.user
-    
+    if(status!=="verified") throw new customError("User account is not verified",StatusCodes.FORBIDDEN)
+       
     const {quantity} = req.body
     if(role!=="vendor"|| status!=="verified") throw new authError('You are not authorized or verified to access this route')
     const key = `${req.file.originalname}-${Date.now()}`
