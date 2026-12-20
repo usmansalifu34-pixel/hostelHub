@@ -13,7 +13,8 @@ const userSchema = new mongoose.Schema({
     subCode: {type:String},
     emailToken: {type:String},
     subStatus:{type:String, enum:["active","non-renewing","cancelled"]},
-    authCode:{type:String}
+    authCode:{type:String},
+    isOpen : {type:Boolean, default:false}
 })
 
 userSchema.index(
