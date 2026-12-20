@@ -7,10 +7,12 @@ const crypto = require('crypto')
 const paystack = require('../config/paystack')
 
 const initSub = async(req,res)=>{
-    const {UserId,email} = req.user
+    const {UserId,email,status} = req.user
+    if(status!=="verified") throw new customError("User account is not verified",StatusCodes.FORBIDDEN)
+   
     let user=  await userModel.findOne({_id:UserId})
     let {subStatus} = user
-    if(user.paidUntil>Date.now() && subStatus ==="non-renewing") return res.status(StatusCodes.OK).json({success:true,link:"/market/v1/sub/enable",message:"User has an active subscription"})
+     if(user.paidUntil>Date.now() && subStatus ==="non-renewing") return res.status(StatusCodes.OK).json({success:true,link:"/market/v1/sub/enable",message:"User has an active subscription"})
         else if(subStatus==="active") throw new badRequest("User already has an active subscription")
         let sub = await subModel.findOne({UserId})
     if(sub) {
@@ -24,7 +26,7 @@ const initSub = async(req,res)=>{
          const response = await paystack.post('/transaction/initialize',{email,amount:100000,plan: process.env.plancode,callback_url: process.env.PAYSTACK_CALLBACK_URL})
     if(response.data.status!==true) throw new customError("Payment service unavailabe, try again",StatusCodes.BAD_GATEWAY)
         const {authorization_url,reference} = response.data.data
-    sub = await subModel.create({UserId,email,reference,paymentUrl:authorization_url})
+    sub = await subModel.findOneAndUpdate({UserId},{UserId,email,reference,paymentUrl:authorization_url},{returnDocument:"after",runValidators:true,upsert:true})
 
     
     return res.status(StatusCodes.OK).json({success:true,paymentURL:authorization_url, message:"Your payment link"})
