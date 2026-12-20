@@ -64,8 +64,8 @@ const getProducts = async (req,res)=>{
 const deleteProduct = async (req,res)=>{
     const {role,UserId} = req.user
     const {productId} = req.params
-    if(role!=='vendor') throw new authError('You are not authorized to access this route')
-        const product = await model.findOneAndDelete({_id:productId,vendor:UserId})
+     if(role!=="vendor") throw new customError('You are not authorized to access this route',StatusCodes.FORBIDDEN)
+       const product = await model.findOneAndDelete({_id:productId,vendor:UserId})
     if(!product) throw new notFound("Product doesn't exist in database")
         const {image} = product
     //console.log(image, product)
@@ -92,7 +92,7 @@ const getProduct = async(req,res)=>{
 const updateProduct = async (req,res)=>{
     const {role,UserId} = req.user
     const {productId} = req.params
-    if(role!=='vendor') throw new authError("You are not authorized to access this route")
+     if(role!=="vendor") throw new customError('You are not authorized to access this route',StatusCodes.FORBIDDEN)
         let product
     if(req.file) {
     const {buffer} = req.file
