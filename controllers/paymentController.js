@@ -30,8 +30,9 @@ const initSub = async(req,res)=>{
     return res.status(StatusCodes.OK).json({success:true,paymentURL:authorization_url, message:"Your payment link"})
 
     }
-    const {paid_at} = response.data.data
-    await userModel.findOneAndUpdate({_id:UserId},{subStatus:"active",paidUntil:paid_at +2.628e+9 },{returnDocument:"after",runValidators:true})
+    let {paid_at} = response.data.data
+    paid_at = new Date(paid_at).getMilliseconds()
+    await userModel.findOneAndUpdate({_id:UserId},{subStatus:"active",paidUntil: paid_at +2.628e+9 },{returnDocument:"after",runValidators:true})
     
         return res.status(StatusCodes.OK).json({success:true, message:"Payment was successful"})
     }
