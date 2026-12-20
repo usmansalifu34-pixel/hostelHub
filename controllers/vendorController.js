@@ -108,12 +108,7 @@ const resetPassword = async (req,res)=>{
 }
 
 
-const getVendor = async (req,res)=>{
-    const {vendorId} = req.params
-    const vendor = await userModel.findOne({_id:vendorId}).select('-password -__v')
-    if(!vendor) throw new badRequest("Vendor doesn't exist")
-    res.status(StatusCodes.OK).json({success:true, vendor, message:"Vendor fetched successfully"})
-}
+
 
 const checkProfile = async (req,res)=>{
     const {UserId} = req.user
@@ -128,7 +123,7 @@ const listVendorsPublic = async (req,res)=>{
     return res.status(StatusCodes.OK).json({success:true,vendors,message:`Vendors fetched successfully`})
     
 }
-module.exports = {updateProfile,getVendor,
+module.exports = {updateProfile,
     checkProfile,verifyEmail,requestEmailVerificationCode
     ,resetPassword,requestPasswordChangeCode,
     listVendorsPublic
