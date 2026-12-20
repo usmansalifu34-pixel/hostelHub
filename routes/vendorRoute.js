@@ -7,6 +7,6 @@ const checkValidity = require('../middleware/checkValidation')
 const {checkProfile} = require('../controllers/vendorController')
 
 
-router.route('/profile').post(addValidators[5],checkValidity,updateProfile).get(checkProfile)
+router.route('/profile').get(checkProfile)
 module.exports = router
 
