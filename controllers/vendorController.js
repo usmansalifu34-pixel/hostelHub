@@ -147,10 +147,13 @@ const checkProfile = async (req,res)=>{
 
 
 const listVendorsPublic = async (req,res)=>{
-    const vendors = await userModel.find({role:vendor, status:"verified",subStatus:"active"})
-    if(vendors.length === 0) return res.status(statusCodes.OK).json({success:true,vendors,message:`No vendors yet`})
-    return res.status(statusCodes.OK).json({success:true,vendors,message:`Vendors fetched successfully`})
+    const vendors = await userModel.find({role:"vendor", status:"verified",subStatus:"active" || "non-renewing"}).select('-password -__v -authCode -subCode -emailToken -subStatus -paidUntil')
+    if(vendors.length === 0) return res.status(StatusCodes.OK).json({success:true,vendors,message:`No vendors yet`})
+    return res.status(StatusCodes.OK).json({success:true,vendors,message:`Vendors fetched successfully`})
     
 }
-module.exports = {updateProfile,listVendors,verifyVendor,getVendor,checkProfile,
-    verifyEmail,requestEmailVerificationCode,resetPassword,requestPasswordChangeCode}
+module.exports = {updateProfile,listVendors,verifyVendor,getVendor,
+    checkProfile,verifyEmail,requestEmailVerificationCode
+    ,resetPassword,requestPasswordChangeCode,
+    listVendorsPublic
+}
