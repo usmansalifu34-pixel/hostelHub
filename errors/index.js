@@ -1,7 +1,7 @@
 const authError = require('./authError')
 const badRequest = require('./badRequestError')
 const notFound = require('./notFound')
-const customError = require('./createCustomError')
+const customError = require('./CustomErr')
 module.exports = {
     authError,
     badRequest,
