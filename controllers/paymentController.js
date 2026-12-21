@@ -70,7 +70,7 @@ const confirmPaymentWebhook = async (req,res)=>{
 
     const paystackHash = req.headers['x-paystack-signature']
     const hash = crypto.createHmac('sha512',process.env.PAYSTACK_TESTKEY).update(req.body).digest('hex')
-    //console.log(paystackHash,hash)
+   
     if(hash!==paystackHash) throw new authError('Invalid key')
         req.body = JSON.parse(req.body)
     const {event} = req.body
