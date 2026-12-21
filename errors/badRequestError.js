@@ -1,4 +1,4 @@
-const customError = require('./createCustomError')
+const customError = require('./customErr')
 const {StatusCodes} = require('http-status-codes')
 
 class badRequest extends customError{
