@@ -14,14 +14,7 @@ const errorHandler = (err,req,res,next)=>{
     if(customErr.statusCode == 500){
         customErr.msg = "Something went wrong"
     }
-    // MongoDB duplicate key (unique index) → 409 Conflict
-if (err.code === 11000) {
-    const field = Object.keys(err.keyValue || {})[0] || 'field'
-    return res.status(StatusCodes.CONFLICT).json({
-        success: false,
-        message: `A record with that ${field} already exists`
-    })
-}
+
     if(err.name==='ValidationError'){
         customErr.msg = Object.values(err.errors).map((item)=>item.message).join(',')
         customErr.statusCode = 400
@@ -33,7 +26,7 @@ if (err.code === 11000) {
 
     if(err.code && err.code ===11000 ){
         customErr.msg = `Duplicate value entered for ${Object.keys(err.keyValue)} field, please choose another value`
-        customErr.statusCode = 400
+        customErr.statusCode = 409
     }
      console.log(err)
     return res.status(customErr.statusCode).json(customErr)
