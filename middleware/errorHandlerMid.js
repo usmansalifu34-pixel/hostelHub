@@ -1,5 +1,5 @@
 const { StatusCodes } = require('http-status-codes')
-const customError  = require('../errors/createCustomError')
+const customError  = require('../errors/customErr')
 const errorHandler = (err,req,res,next)=>{
     //console.log(err.message);
     
