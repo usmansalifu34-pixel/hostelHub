@@ -5,7 +5,7 @@ const {body} = require('express-validator')
 const {register,login} = require('../controllers/authController')
 const {requestEmailVerificationCode,resetPassword,requestPasswordChangeCode,verifyEmail} = require('../controllers/vendorController')
 
-
+router.get('/email/code',requestEmailVerificationCode)
 router.post('/email/verify',verifyEmail)
 router.post('/password/reset',requestPasswordChangeCode)
 router.post('/password/change',resetPassword)
