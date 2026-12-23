@@ -6,7 +6,10 @@ const transporter =  nodemailer.createTransport({
         user: process.env.smtpLogin,
         pass: process.env.smtpPassword
     },
-    secure: false
+    secure: false,
+    connectionTimeout: 10000,  
+    greetingTimeout: 10000,  
+    socketTimeout: 15000     
 
 })
 const sendMail  = async (mail,code)=>{
