@@ -86,9 +86,9 @@ const confirmPaymentWebhook = async (req,res)=>{
     }
     
     if(event==='subscription.disable'){
-        const{email} = req.body.data.customer
-        const tempData = await subModel.findOneAndDelete({email})
-        await userModel.findOneAndUpdate({email},{subStatus:"cancelled",$unset:{subCode:"",emailToken:""}},{returnDocument:"after",runValidators:true})
+        const{subscription_code} = req.body.data
+        //const tempData = await subModel.findOneAndDelete({})
+        await userModel.findOneAndUpdate({subCode:subscription_code},{subStatus:"cancelled",$unset:{subCode:"",emailToken:""}},{returnDocument:"after",runValidators:true})
         return res.sendStatus(200)
     }
     
