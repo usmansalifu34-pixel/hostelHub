@@ -3,7 +3,7 @@ const router = express.Router()
 const validate = require('../middleware/checkValidation')
 const {body} = require('express-validator')
 const {register,login} = require('../controllers/authController')
-const {authMid} = require('../middleware/authMid')
+const authMid = require('../middleware/authMid')
 const {requestEmailVerificationCode,resetPassword,requestPasswordChangeCode,verifyEmail} = require('../controllers/vendorController')
 
 router.get('/email/code',authMid,requestEmailVerificationCode)
