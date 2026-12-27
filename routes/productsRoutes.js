@@ -8,6 +8,6 @@ const upload = require('../middleware/uploadImage')
 
 const {createProduct,getProducts,deleteProduct,getProduct,updateProduct} = require('../controllers/productsController')
 router.route('/').get(getProducts).post(authMid,upload.single('image'),addValidator[1],checkValidators,isSubscribed,createProduct)
-router.route('/:productId').get(addValidator[0],checkValidators,getProduct).patch(authMid,upload.single('image'),addValidator[0],addValidator[2],checkValidators,authMid,isSubscribed,updateProduct).delete(addValidator[0],checkValidators,isSubscribed,deleteProduct)
+router.route('/:productId').get(addValidator[0],checkValidators,getProduct).patch(authMid,upload.single('image'),addValidator[0],addValidator[2],checkValidators,authMid,isSubscribed,updateProduct).delete(addValidator[0],checkValidators,authMid,isSubscribed,deleteProduct)
 
 module.exports = router
