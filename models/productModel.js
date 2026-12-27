@@ -4,7 +4,7 @@ const productSchema = new mongoose.Schema({
     price: {type:Number, required:[true,"Enter product cost"]},
     image: {type:String},
     description: {type:String, required:[true,"Add a bried description of the product"], maxLength:160},
-    inStock:{type:Boolean,required:[true,"Is stock available or not"]},
+    inStock:{type:Boolean,required:[true,"Is the product available or not"]},
     vendor: {type:mongoose.Schema.Types.ObjectId,ref:"User", required:true}
 })
 
