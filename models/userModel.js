@@ -14,12 +14,13 @@ const userSchema = new mongoose.Schema({
     emailToken: {type:String},
     subStatus:{type:String, enum:["active","non-renewing","cancelled"]},
     authCode:{type:String},
-    isOpen : {type:Boolean, default:false}
+    isOpen : {type:Boolean, default:false},
+    roomNum:{type:String}
 },{timestamps:true})
 
 userSchema.index(
     {subCode:1,emailToken:1},
-    {unique:true,partialFilterExpression:{subCode:{$type:"string"},emailToken:{$type:"string"}}}
+    {unique:true,partialFilterExpression:{roomNum:{$type:"string"}}}
 )
 
 
