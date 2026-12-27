@@ -3,7 +3,7 @@ const jwt = require('jsonwebtoken')
 const bcrypt = require('bcryptjs')
 const userSchema = new mongoose.Schema({
     name:{type:String, required:[true,"Please enter your name"]},
-    password: {type:String, required:[true,"Please enter your password"], minLength:6},
+    password: {type:String, required:[true,"Please enter your password"], minLength:8},
     email:{type:String, required: [true,"Please enter an email"],unique:true,match:[/^[^\s@]+@[^\s@]+\.[^\s@]+$/,"Please enter a valid email"]},
     role: {type:String, default: "customer", enum:["customer","vendor","admin"]},
     status: {type:String,default: "unverified", enum: ["unverified","verified"]},
@@ -20,6 +20,8 @@ const userSchema = new mongoose.Schema({
 
 
 userSchema.pre('save',async function(){
+    const isChanged = this.isModified('password')
+    if(!isChanged) return
     const salt = await bcrypt.genSalt(10)
     this.password = await bcrypt.hash(this.password,salt)
 })
