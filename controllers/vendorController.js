@@ -19,7 +19,7 @@ const requestEmailVerificationCode = async(req,res)=>{
     const {email} = student
            let code = crypto.randomInt(100000,1000000).toString()
     let hashedCode = await hashCode(code)
-   await mailModel.findOneAndUpdate({userid:UserId},{email:student.email,userid:UserId,code:hashedCode,expiresAt: Date.now() + 600000,attempts:0},{returnDocument:"after",upsert:true})
+   await mailModel.findOneAndUpdate({userid:UserId},{email:student.email,userid:UserId,code:hashedCode,expiresAt: Date.now() + 900000,attempts:0},{returnDocument:"after",upsert:true})
    await sendMail(email,code)
 
    return res.status(StatusCodes.OK).json({success:true,user:student,message:"Check email for verification code"})
@@ -33,7 +33,7 @@ const requestPasswordChangeCode = async(req,res)=>{
     const {_id:userId,role} = student
                let code = crypto.randomInt(100000,1000000).toString()
     let hashedCode = await hashCode(code)
-   await passcodeModel.findOneAndUpdate({email:student.email,userid: userId},{email:student.email,userid:userId,code:hashedCode,expiresAt: Date.now() + 600000,attempts:0},{returnDocument:"after",upsert:true})
+   await passcodeModel.findOneAndUpdate({email:student.email,userid: userId},{email:student.email,userid:userId,code:hashedCode,expiresAt: Date.now() + 900000,attempts:0},{returnDocument:"after",upsert:true})
    await sendMail(email,code)
 
    return res.status(StatusCodes.OK).json({success:true,message:"Check email for verification code"})
