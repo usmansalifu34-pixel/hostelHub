@@ -158,7 +158,7 @@ const enableSub = async (req,res)=>{
      const{email,authCode,subStatus,paidUntil} = user
       if(!authCode)throw new badRequest("User has never initiliazed subscription")
         if(subStatus!=="non-renewing") throw new badRequest("User has an active subscription or should initialize subscription")
-          
+          if(paidUntil<Date.now()) throw new badRequest("Please re-initialize subscription")
             try {
                  const response = await paystack.post("/subscription",{customer:email, plan:process.env.plancode,authorization:authCode,start_date:paidUntil})
     if(response.data.status!==true) throw new customError("Something went wrong on our end",StatusCodes.BAD_GATEWAY)
