@@ -17,7 +17,8 @@ const data = {
   businessName,
   businessDescription,
   role: role === "vendor" ? "vendor" : "customer",
-  status: "unverified"
+  status: "unverified",
+  roomNum
 }
 
 const user = await model.create(data)
