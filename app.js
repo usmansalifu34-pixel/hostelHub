@@ -43,7 +43,7 @@ app.use('/market/v1/auth',authRouter)
 app.use('/market/v1/products',prodRouter)
 app.use('/market/v1/vendor',vendorRouter)  
 app.use('/market/v1/admin',authMid,adminRouter)
-app.use('/market/v1/sub',authMid,paymentRouter)
+//app.use('/market/v1/sub',authMid,paymentRouter)
 
 
 
