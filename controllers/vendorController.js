@@ -105,7 +105,13 @@ const checkProfile = async (req,res)=>{
 
 
 const listVendorsPublic = async (req,res)=>{
-    const vendors = await userModel.find({role:"vendor", status:"verified"/*,subStatus:{$in: ["active","non-renewing"]}*/,paidUntil:{$gte:Date.now()}}).select('name status businessName businessDescription isOpen')
+    let vendors
+    if(req.user){
+        vendors = await userModel.find({role:"vendor", status:"verified"/*,subStatus:{$in: ["active","non-renewing"]}*/,paidUntil:{$gte:Date.now()}}).select('name status businessName businessDescription isOpen roomNum')
+    }
+    else{
+        vendors = await userModel.find({role:"vendor", status:"verified"/*,subStatus:{$in: ["active","non-renewing"]}*/,paidUntil:{$gte:Date.now()}}).select('name status businessName businessDescription isOpen')
+    }
     if(vendors.length === 0) return res.status(StatusCodes.OK).json({success:true,vendors,message:`No vendors yet`})
     return res.status(StatusCodes.OK).json({success:true,vendors,message:`Vendors fetched successfully`})
     
