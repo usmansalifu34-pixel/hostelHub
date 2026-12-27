@@ -4,7 +4,7 @@ const {badRequest,notFound,authError} = require('../errors')
 
 
 const register = async (req,res,next)=>{
-     const { name, email, password, role, businessName, businessDescription } = req.body
+     const { name, email, password, role, businessName, businessDescription,roomNum,isOpen } = req.body
     
     if(!name||!email||!password)throw new badRequest('Please enter all required details')
     
