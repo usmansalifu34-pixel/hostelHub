@@ -30,13 +30,14 @@ const authMid = require('./middleware/authMid')
 const errorHandler = require('./middleware/errorHandlerMid')
 const notFound = require('./middleware/notFoundMid')
 
+app.use(cors())
 app.set('trust proxy', 1)
 app.use(rateLimit({
     windowMs: 15*60*1000,
     limit:1000
 }))
 
-app.use(cors())
+
 app.use(morgan('dev'))
 app.use(helmet())
 app.use('/market/v1/auth',authRouter)
