@@ -9,5 +9,6 @@ const authMid = require('../middleware/authMid')
 
 router.route('/profile').get(authMid,checkProfile).patch(authMid,updateProfile)
 router.route('/vendors').get(listVendorsPublic)
+router.route('/vendors/rooms').get(authMid, listVendorsPublic)
 module.exports = router
 
