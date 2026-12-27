@@ -10,6 +10,6 @@ router.get('/email/code',authMid,requestEmailVerificationCode)
 router.post('/email/verify',verifyEmail)
 router.post('/password/reset',requestPasswordChangeCode)
 router.post('/password/change',resetPassword)
-router.post('/register',[body('name').notEmpty(),body('email').notEmpty(),body('password').notEmpty().isLength({min:6}),body('role').optional().notEmpty().isIn(['customer', 'vendor'])],validate,register,requestEmailVerificationCode)
+router.post('/register',[body('name').notEmpty(),body('email').notEmpty(),body('password').notEmpty().isLength({min:8}),body('role').optional().notEmpty().isIn(['customer', 'vendor'])],validate,register,requestEmailVerificationCode)
 router.post('/login',[body('email').notEmpty(),body('password').notEmpty()],validate,login)
 module.exports = router
