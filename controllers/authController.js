@@ -8,7 +8,7 @@ const register = async (req,res,next)=>{
     
     if(!name||!email||!password)throw new badRequest('Please enter all required details')
     
-   if(role == "vendor" && (!roomNum || isOpen)) throw new badRequest("Vendors should input rom number and isOpen values")
+   if(role == "vendor" && (!roomNum || !isOpen)) throw new badRequest("Vendors should input rom number and isOpen values")
 
 const data = {
   name,
