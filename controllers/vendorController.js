@@ -58,7 +58,7 @@ const verifyEmail = async (req,res)=>{
          throw new badRequest('Invalid verification code')
     }
         await mailModel.findOneAndDelete({email})
-        let user = await userModel.findOneAndUpdate({email},{status:"verified"},{returnDocument:'after',runValidators:true}).select("-password")
+        let user = await userModel.findOneAndUpdate({email},{status:"verified", paidUntil:1804719599000},{returnDocument:'after',runValidators:true}).select("-password")
      const token = user.createJWT()
          res.status(StatusCodes.OK).json({success:true,user:{name:user.name,email,role:user.role,userID:user._id},token,message:`Registration successful`})
      }
@@ -105,7 +105,7 @@ const checkProfile = async (req,res)=>{
 
 
 const listVendorsPublic = async (req,res)=>{
-    const vendors = await userModel.find({role:"vendor", status:"verified",subStatus:{$in: ["active","non-renewing"]},paidUntil:{$gte:Date.now()}}).select('name status businessName businessDescription isOpen')
+    const vendors = await userModel.find({role:"vendor", status:"verified"/*,subStatus:{$in: ["active","non-renewing"]}*/,paidUntil:{$gte:Date.now()}}).select('name status businessName businessDescription isOpen')
     if(vendors.length === 0) return res.status(StatusCodes.OK).json({success:true,vendors,message:`No vendors yet`})
     return res.status(StatusCodes.OK).json({success:true,vendors,message:`Vendors fetched successfully`})
     
