@@ -33,7 +33,7 @@ const notFound = require('./middleware/notFoundMid')
 app.set('trust proxy', 1)
 app.use(rateLimit({
     windowMs: 15*60*1000,
-    limit:100
+    limit:1000
 }))
 
 app.use(cors())
