@@ -18,13 +18,6 @@ const userSchema = new mongoose.Schema({
     roomNum:{type:String}
 },{timestamps:true})
 
-userSchema.index(
-    {subCode:1,emailToken:1},
-    {unique:true,partialFilterExpression:{roomNum:{$type:"string"}}}
-)
-
-
-
 
 userSchema.pre('save',async function(){
     const salt = await bcrypt.genSalt(10)
