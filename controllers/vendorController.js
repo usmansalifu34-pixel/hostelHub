@@ -1,14 +1,17 @@
 const {authError, badRequest} = require('../errors')
 const {StatusCodes} = require('http-status-codes')
 const userModel = require('../models/userModel')
-
+const prodModel = require("../models/productModel")
 const mailModel = require('../models/emailModel')
 const passcodeModel =  require('../models/passCode')
 const crypto = require('crypto')
 const sendMail = require('../middleware/sendEmail')
 const {hashCode,compareCode} = require('../middleware/hash')
 //const { query } = require('express-validator')
-
+const {readFile} = require("fs")
+const escapeHtml = (text) => String(text || '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 
 const requestEmailVerificationCode = async(req,res)=>{
@@ -130,8 +133,25 @@ const updateProfile = async (req,res)=>{
     res.status(StatusCodes.OK).json({success:true,user,message:"Vendor profile updated successfully"})
 }
 
+const getVendor = async (req,res)=>{
+    const {VendorId} = req.params
+    const page = await readFile(process.env.INDEX_HTML_PATH, 'utf8')
+    res.removeHeader('Content-Security-Policy')
+
+    const vendor = await userModel.findOne({_id:VendorId, paidUntil:{$gte:Date.now()}})
+    if(!vendor) return res.send(page)
+
+    const product = await prodModel.findOne({vendor:VendorId})
+
+    let tags = `<meta property="og:title" content="${escapeHtml(vendor.businessName)}">
+    <meta property="og:description" content="${escapeHtml(vendor.businessDescription)}">`
+    if(product) tags += `<meta property="og:image" content="${encodeURI(product.image)}">`
+
+    res.send(page.replace('</head>', () => tags + '</head>'))
+}
+
 module.exports = {
     checkProfile,verifyEmail,requestEmailVerificationCode
     ,resetPassword,requestPasswordChangeCode,
-    listVendorsPublic,updateProfile
+    listVendorsPublic,updateProfile, getVendor
 }
