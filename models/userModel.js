@@ -15,7 +15,8 @@ const userSchema = new mongoose.Schema({
     subStatus:{type:String, enum:["active","non-renewing","cancelled"]},
     authCode:{type:String},
     isOpen : {type:Boolean, default:false},
-    roomNum:{type:String}
+    roomNum:{type:String},
+    whatsapp: {type: Number, match:[/^234\d{10}$/, "invalid phone number"]}
 },{timestamps:true})
 
 
