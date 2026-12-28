@@ -118,13 +118,13 @@ const listVendorsPublic = async (req,res)=>{
 }
 
 const updateProfile = async (req,res)=>{
-    const {businessName,businessDescription,roomNum,isOpen} = req.body
+    const {businessName,businessDescription,roomNum,isOpen,whatsapp} = req.body
     const {UserId,role} = req.user
     
     if(role!=="vendor") throw new authError("You aren't authorised to access this route")
       
         const user = await userModel.findOneAndUpdate({_id:UserId},
-    {businessName,businessDescription,roomNum,isOpen},
+    {businessName,businessDescription,roomNum,isOpen,whatsapp},
     {returnDocument:"after",runValidators:true}).select("-password -__v")
 
     res.status(StatusCodes.OK).json({success:true,user,message:"Vendor profile updated successfully"})
