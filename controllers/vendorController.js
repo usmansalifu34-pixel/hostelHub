@@ -18,6 +18,7 @@ const requestEmailVerificationCode = async(req,res)=>{
     const {UserId} = req.user
     const student = await userModel.findOne({_id:UserId}).select("-password")
     if(!student) throw new badRequest("User doesn't exist")
+        if(student.status=='verified') throw new badRequest("User is already verified")
         console.log(student)
     const {email} = student
            let code = crypto.randomInt(100000,1000000).toString()
@@ -61,7 +62,9 @@ const verifyEmail = async (req,res)=>{
          throw new badRequest('Invalid verification code')
     }
         await mailModel.findOneAndDelete({email})
-        let user = await userModel.findOneAndUpdate({email},{status:"verified", paidUntil:1804719599000},{returnDocument:'after',runValidators:true}).select("-password")
+        const freeDays = Number(process.env.freeDays)
+const paidUntil = freeDays ? Date.now() + freeDays * 86400000 : 1804719599000
+        let user = await userModel.findOneAndUpdate({email},{status:"verified", paidUntil},{returnDocument:'after',runValidators:true}).select("-password")
      const token = user.createJWT()
          res.status(StatusCodes.OK).json({success:true,user:{name:user.name,email,role:user.role,userID:user._id},token,message:`Registration successful`})
      }
