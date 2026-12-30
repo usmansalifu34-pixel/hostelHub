@@ -1,7 +1,7 @@
 const express = require('express')
 const app = express()
 require('dotenv').config()
-
+const counterModel = require('./models/counterModel')
 
 const {verifySub,confirmPaymentWebhook} = require('./controllers/paymentController')
 app.get('/market/v1/sub/verify',verifySub)
@@ -40,6 +40,13 @@ app.use(rateLimit({
 
 app.use(morgan('dev'))
 app.use(helmet())
+app.post('/market/v1/visits',
+    async (req,res)=>{
+        const dateKey = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' })
+        await counterModel.findOneAndUpdate({date:dateKey},{$inc:{count:1}},{returnDocument:"after",runValidators:true,upsert:true})
+        return res.status(201).json({success:true,message:"Count incremented"})
+    }
+)
 app.use('/market/v1/auth',authRouter)
 app.use('/market/v1/products',prodRouter)
 app.use('/market/v1/vendor',vendorRouter)  
