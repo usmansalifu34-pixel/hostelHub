@@ -5,7 +5,7 @@ const { customError } = require('../errors')
 const sendMail = async (mail, code) => {
     try {
         await axios.post('https://api.brevo.com/v3/smtp/email', {
-            sender: { name: 'Elkahub', email: process.env.smtpSender },
+            sender: { name: process.env.hostelName, email: process.env.smtpSender },
             to: [{ email: mail }],
             subject: 'Email verification',
             textContent: `Your verification code is ${code}`
